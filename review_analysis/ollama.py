@@ -38,13 +38,19 @@ def enhance(report, reviews):
     except (KeyError, TypeError, ValueError) as exc:
         raise RuntimeError("Ollama returned invalid JSON") from exc
     valid_ids = {r["id"] for r in reviews}
+    complaint_ids = {
+        item["theme"]: set(item.get("review_ids", []))
+        for item in report.get("top_complaints", [])
+    }
     clean = []
     for item in notes:
         if not isinstance(item, dict) or not isinstance(item.get("review_ids"), list):
             continue
         ids = [str(rid) for rid in item["review_ids"] if str(rid) in valid_ids]
-        if item.get("theme") and item.get("note") and ids:
-            clean.append({"theme": str(item["theme"]), "note": str(item["note"]),
+        theme = str(item.get("theme", ""))
+        ids = [rid for rid in ids if rid in complaint_ids.get(theme, set())]
+        if theme and item.get("note") and ids:
+            clean.append({"theme": theme, "note": str(item["note"]),
                           "review_ids": ids})
     enriched = dict(report)
     enriched["ai_notes"] = clean

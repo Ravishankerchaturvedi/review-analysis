@@ -2,8 +2,16 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from html import escape
 
 from . import converters, core
+
+
+def render_html(report):
+    """Render the same cited report as a small, dependency-free HTML document."""
+    markdown = core.render_markdown(report)
+    body = "<pre>%s</pre>" % escape(markdown)
+    return "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><title>Review Analysis Report</title><body>%s</body></html>\n" % body
 
 
 def main(argv=None):
@@ -39,6 +47,7 @@ def main(argv=None):
     parser.add_argument("input")
     parser.add_argument("--out-md", default=None)
     parser.add_argument("--out-json", default=None)
+    parser.add_argument("--out-html", default=None)
     args = parser.parse_args(args_list)
 
     try:
@@ -60,6 +69,8 @@ def main(argv=None):
         print(md)
     if args.out_json:
         Path(args.out_json).write_text(js, encoding="utf-8")
+    if args.out_html:
+        Path(args.out_html).write_text(render_html(report), encoding="utf-8")
     sys.exit(0)
 
 

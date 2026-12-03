@@ -16,8 +16,9 @@ description: Turn a pile of customer reviews (CSV or JSON) into a checkable repo
    columns matched case-insensitively).
    Exit code 0 = converted CSV written; 1 = unreadable input, unknown source, headers that cannot be
    attributed to one vendor, or rows missing id/text.
-2. Run `review-analysis analyze <reviews.csv> --out-md report.md --out-json report.json`. Exit code 0 means the
-   report was written; 1 means the input could not be read.
+2. Run `review-analysis analyze <reviews.csv> --out-md report.md --out-json report.json --out-html report.html`.
+   Exit code 0 means the requested reports were written; 1 means the input could not be read. If rows carry dates,
+   read `monthly_trends` in the JSON report for monthly sentiment and cited themes.
 3. Read `report.json`. Quote findings only with their review IDs.
 4. Treat every reply in the report as a DRAFT: a human approves it before anything is sent.
 

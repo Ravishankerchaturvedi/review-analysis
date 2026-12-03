@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.6 — 2026-12-03
+
+- Ollama notes now keep only IDs that support the returned complaint theme, so a local model cannot attach a real but unrelated review to a finding.
+
+## 0.1.5 — 2026-12-03
+
+- `analyze` accepts `--out-html` and writes a dependency-free HTML rendering alongside Markdown and JSON, preserving the same cited findings.
+
+## 0.1.4 — 2026-12-03
+
+- Dated reviews now produce `monthly_trends` with per-month sentiment splits and theme counts plus their supporting review IDs; undated reviews keep the existing report shape.
+
 ## 0.1.3 — 2026-11-28
 
 Added an optional Ollama adapter that appends local-model notes while validating every cited review ID.

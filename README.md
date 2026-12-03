@@ -6,8 +6,8 @@
 ![dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 
 **Customer review analysis you can check.** Reviews in (CSV or JSON from Google, Amazon, app stores or your own
-forms, with built-in converters for Google Maps, Play Store and Amazon exports), a report out (Markdown + JSON):
-themes, sentiment split, top complaints and praise, each citing the review IDs behind it, plus draft replies marked
+forms, with built-in converters for Google Maps, Play Store and Amazon exports), a report out (Markdown + JSON + HTML):
+themes, sentiment split, monthly trends when dates are present, top complaints and praise, each citing the review IDs behind it, plus draft replies marked
 for a human to approve.
 
 A runnable starter agent: deterministic by default, no API key needed, with an optional Ollama adapter for local-model notes.
@@ -25,11 +25,11 @@ pip install -e .[test]
 ## Quickstart
 
 ```bash
-review-analysis analyze examples/sample_reviews.csv --out-md report.md --out-json report.json
+review-analysis analyze examples/sample_reviews.csv --out-md report.md --out-json report.json --out-html report.html
 cat report.md
 ```
 
-Real output of the quickstart above (run on 2026-11-28):
+Real output of the quickstart above (run on 2026-12-03):
 
 ```
 # Review Analysis Report
@@ -112,9 +112,27 @@ or text columns stop the conversion with an error naming the columns it expected
 scores each vendor by its own column names and refuses to guess — headers that match no vendor,
 only generic names, or two vendors equally exit 1 and ask for `--source`.
 
+## Monthly trends and HTML
+
+When input rows carry ISO dates in the `date` field, the JSON report adds `monthly_trends`. Each month includes
+its total, positive/neutral/negative split, and theme counts with the review IDs behind each theme. Invalid or
+missing dates are ignored. Use `--out-html` to write the same cited Markdown report as a small HTML document:
+
+```bash
+review-analysis analyze examples/dated_reviews.csv --out-md trend.md --out-json trend.json --out-html trend.html
+cat trend.json
+```
+
+Real output (run on 2026-12-03):
+
+```
+{"month": "2026-01", "total_reviews": 2, "sentiment_split": {"positive": 1, "neutral": 0, "negative": 1}, "themes": [{"theme": "delivery", "count": 2, "review_ids": ["d001", "d002"]}, {"theme": "customer_service", "count": 1, "review_ids": ["d001"]}]}
+{"month": "2026-02", "total_reviews": 1, "sentiment_split": {"positive": 0, "neutral": 1, "negative": 0}, "themes": [{"theme": "price", "count": 1, "review_ids": ["d003"]}]}
+```
+
 ## How it works
 
-`convert` maps vendor column names (Google Maps, Play Store, Amazon) onto the canonical fields, tags every row with its source and writes the CSV the analyser reads. `analyze` loads CSV or JSON reviews, normalises each review (id, rating, text), computes sentiment (rating-based or keyword fallback), groups reviews into themes by keyword, counts top complaints and praise by theme, and drafts one reply per complaint theme marked as a draft for human approval. Every theme, complaint and praise cites the real review IDs that support it.
+`convert` maps vendor column names (Google Maps, Play Store, Amazon) onto the canonical fields, tags every row with its source and writes the CSV the analyser reads. `analyze` loads CSV or JSON reviews, normalises each review (id, rating, text and optional date), computes sentiment (rating-based or keyword fallback), groups reviews into themes by keyword, counts top complaints and praise by theme, adds dated monthly trends, and drafts one reply per complaint theme marked as a draft for human approval. Every theme, complaint, praise and monthly trend cites the real review IDs that support it. HTML is rendered locally from the same report data; no browser or network is needed.
 
 ## Configuration
 
@@ -132,7 +150,7 @@ REVIEW_ANALYSIS_OLLAMA_MODEL=llama3.2:latest \
 review-analysis analyze examples/sample_reviews.csv --out-md report.md --out-json report.json
 ```
 
-The adapter asks Ollama for short notes about the top complaints, then removes any review ID that was not present in the input before writing the report. The notes remain advisory and are rendered with their supporting IDs.
+The adapter asks Ollama for short notes about the top complaints, then keeps only IDs present in the input and in that complaint theme's evidence before writing the report. The notes remain advisory and are rendered with their supporting IDs.
 
 Real output of the adapter validation run (run on 2026-11-28, using a local HTTP test double with the same Ollama response shape):
 
@@ -143,7 +161,7 @@ Real output of the adapter validation run (run on 2026-11-28, using a local HTTP
 
 ## Use it with AI agents
 
-- Exit code `0` = report written; `1` = the input could not be read. `convert` uses the same codes:
+- Exit code `0` = requested report files written; `1` = the input could not be read. `convert` uses the same codes:
   `0` = converted CSV written; `1` = unreadable input, an unknown `--source`, headers that cannot be
   attributed to one vendor, or rows missing id/text.
 - Hand it a raw vendor export and it can convert first (`review-analysis convert in.csv --out reviews.csv` — the vendor
@@ -164,5 +182,4 @@ Real output of the adapter validation run (run on 2026-11-28, using a local HTTP
 
 ## About
 
-Built by Ravi Shanker Chaturvedi at RAD Media, Mumbai. We build AI systems for growing businesses; this is one of
-our starter agents. Questions, bugs or a custom build: open an issue.
+Built by Ravi Shanker Chaturvedi at RAD Media, Mumbai. This comes from the recurring need to turn review exports into checkable action; we build AI systems for growing businesses. Questions, bugs or a custom build: open an issue.

@@ -1,6 +1,7 @@
 import csv
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 
 THEMES = {
@@ -81,6 +82,7 @@ def load_reviews(path):
             "id": str(rid).strip(),
             "rating": rating,
             "text": str(txt).strip(),
+            "date": str(r.get("date") or r.get("published_at") or "").strip(),
         })
     # duplicate id check
     ids = [r["id"] for r in out]
@@ -162,6 +164,38 @@ def analyze(reviews):
         t = c["theme"]
         draft_replies.append({"theme": t, "draft": DRAFT_REPLIES.get(t, "DRAFT (for human approval): Thank you for your feedback.")})
 
+    monthly = {}
+    for r in reviews:
+        raw_date = r.get("date", "")
+        if not raw_date:
+            continue
+        try:
+            month = datetime.fromisoformat(raw_date.replace("Z", "+00:00")).strftime("%Y-%m")
+        except ValueError:
+            continue
+        bucket = monthly.setdefault(month, {
+            "month": month,
+            "total_reviews": 0,
+            "sentiment_split": {"positive": 0, "neutral": 0, "negative": 0},
+            "themes": {t: {"count": 0, "review_ids": []} for t in THEMES},
+        })
+        bucket["total_reviews"] += 1
+        sentiment = sentiment_of(r)
+        bucket["sentiment_split"][sentiment] += 1
+        for theme in themes_for(r):
+            bucket["themes"][theme]["count"] += 1
+            bucket["themes"][theme]["review_ids"].append(r["id"])
+
+    monthly_trends = []
+    for month in sorted(monthly):
+        bucket = monthly[month]
+        bucket["themes"] = [
+            {"theme": theme, **values}
+            for theme, values in bucket["themes"].items()
+            if values["count"]
+        ]
+        monthly_trends.append(bucket)
+
     total = len(reviews)
     report = {
         "total_reviews": total,
@@ -170,6 +204,7 @@ def analyze(reviews):
         "top_complaints": top_complaints,
         "top_praise": top_praise,
         "draft_replies": draft_replies,
+        "monthly_trends": monthly_trends,
     }
 
     # optional LLM step (off by default)
@@ -212,6 +247,17 @@ def render_markdown(report):
     lines.append("")
     for p in report["top_praise"]:
         lines.append("- **%s** (%d): %s" % (p["theme"], p["count"], ", ".join(p["review_ids"])))
+    if report.get("monthly_trends"):
+        lines.append("")
+        lines.append("## Monthly trend")
+        lines.append("")
+        for month in report["monthly_trends"]:
+            ss = month["sentiment_split"]
+            lines.append("- **%s** (%d reviews): positive %d, neutral %d, negative %d" % (
+                month["month"], month["total_reviews"], ss["positive"], ss["neutral"], ss["negative"]))
+            for theme in month["themes"]:
+                lines.append("  - %s (%d): %s" % (
+                    theme["theme"], theme["count"], ", ".join(theme["review_ids"])))
     lines.append("")
     lines.append("## Draft replies (for human approval)")
     lines.append("")

@@ -113,3 +113,28 @@ def test_ollama_adapter_keeps_only_real_review_ids(monkeypatch):
     enriched = ollama.enhance(report, [{"id": "r002", "text": "late delivery"}])
     assert enriched["ai_notes"] == [{"theme": "delivery", "note": "Check dispatch tracking.",
                                       "review_ids": ["r002"]}]
+
+
+def test_monthly_trends_group_dates_and_themes():
+    from review_analysis.core import analyze
+
+    report = analyze([
+        {"id": "a", "rating": 5, "text": "fast delivery", "date": "2026-01-04"},
+        {"id": "b", "rating": 1, "text": "late delivery", "date": "2026-01-04T10:00:00Z"},
+        {"id": "c", "rating": 3, "text": "fair price", "date": "2026-02-01"},
+    ])
+    assert [month["month"] for month in report["monthly_trends"]] == ["2026-01", "2026-02"]
+    assert report["monthly_trends"][0]["sentiment_split"] == {
+        "positive": 1, "neutral": 0, "negative": 1
+    }
+    assert report["monthly_trends"][0]["themes"][0]["review_ids"] == ["a", "b"]
+
+
+def test_html_output_contains_escaped_cited_report(tmp_path):
+    out = tmp_path / "report.html"
+    r = run("analyze", str(SAMPLE), "--out-html", str(out))
+    assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
+    html = out.read_text()
+    assert "<!doctype html>" in html
+    assert "Review Analysis Report" in html
+    assert "r002" in html

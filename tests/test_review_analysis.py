@@ -137,4 +137,17 @@ def test_html_output_contains_escaped_cited_report(tmp_path):
     html = out.read_text()
     assert "<!doctype html>" in html
     assert "Review Analysis Report" in html
+    assert "<h2>Top complaints</h2>" in html
+    assert "<ul>" in html
     assert "r002" in html
+
+
+def test_ollama_prompt_includes_citable_evidence():
+    from review_analysis import ollama
+
+    prompt = ollama._prompt(
+        {"top_complaints": [{"theme": "delivery", "review_ids": ["r002"]}]},
+        [{"id": "r002", "text": "late delivery"}],
+    )
+    assert '"id": "r002"' in prompt
+    assert "never invent IDs" in prompt

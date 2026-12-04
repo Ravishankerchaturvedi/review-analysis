@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.8 — 2026-12-04
+
+- The local Ollama example now has a regression test for the evidence prompt,
+  keeping review IDs available for citation before the model responds.
+
+## 0.1.7 — 2026-12-04
+
+- HTML output is now a readable, dependency-free document with semantic
+  headings and lists for the same cited findings, rather than escaped Markdown
+  inside a preformatted block.
+
 ## 0.1.6 — 2026-12-03
 
 - Ollama notes now keep only IDs that support the returned complaint theme, so a local model cannot attach a real but unrelated review to a finding.

@@ -29,7 +29,7 @@ review-analysis analyze examples/sample_reviews.csv --out-md report.md --out-jso
 cat report.md
 ```
 
-Real output of the quickstart above (run on 2026-12-03):
+Real output of the quickstart above (run on 2026-12-04):
 
 ```
 # Review Analysis Report
@@ -116,7 +116,8 @@ only generic names, or two vendors equally exit 1 and ask for `--source`.
 
 When input rows carry ISO dates in the `date` field, the JSON report adds `monthly_trends`. Each month includes
 its total, positive/neutral/negative split, and theme counts with the review IDs behind each theme. Invalid or
-missing dates are ignored. Use `--out-html` to write the same cited Markdown report as a small HTML document:
+missing dates are ignored. Use `--out-html` to write a readable, dependency-free HTML document with semantic headings,
+lists, monthly trends, drafts, and local-model notes carrying the same citations:
 
 ```bash
 review-analysis analyze examples/dated_reviews.csv --out-md trend.md --out-json trend.json --out-html trend.html
@@ -152,7 +153,16 @@ review-analysis analyze examples/sample_reviews.csv --out-md report.md --out-jso
 
 The adapter asks Ollama for short notes about the top complaints, then keeps only IDs present in the input and in that complaint theme's evidence before writing the report. The notes remain advisory and are rendered with their supporting IDs.
 
-Real output of the adapter validation run (run on 2026-11-28, using a local HTTP test double with the same Ollama response shape):
+The prompt sends Ollama the complaint evidence as `{id, text}` records and explicitly forbids invented IDs. The
+adapter validates the response again, so a model can suggest a useful note without becoming the source of truth:
+
+```bash
+ollama pull llama3.2:latest
+REVIEW_ANALYSIS_LLM=1 REVIEW_ANALYSIS_LLM_MODULE=review_analysis.ollama \
+  review-analysis analyze examples/sample_reviews.csv --out-md report.md --out-json report.json
+```
+
+Real citation-validation output (run on 2026-12-04 with the adapter's local HTTP test double; no paid API):
 
 ```
 ## Local-model notes (cited, for human review)

@@ -105,13 +105,35 @@ def test_ollama_adapter_keeps_only_real_review_ids(monkeypatch):
         def read(self):
             return json.dumps({"response": json.dumps({"ai_notes": [
                 {"theme": "delivery", "note": "Check dispatch tracking.",
-                 "review_ids": ["r002", "made-up-id"]},
+                "review_ids": ["r002", "r002", "made-up-id"]},
             ]})}).encode("utf-8")
 
     monkeypatch.setattr(ollama, "urlopen", lambda *args, **kwargs: Response())
     report = {"top_complaints": [{"theme": "delivery", "review_ids": ["r002"]}]}
     enriched = ollama.enhance(report, [{"id": "r002", "text": "late delivery"}])
     assert enriched["ai_notes"] == [{"theme": "delivery", "note": "Check dispatch tracking.",
+                                      "review_ids": ["r002"]}]
+
+
+def test_ollama_adapter_keeps_one_note_per_complaint_theme(monkeypatch):
+    from review_analysis import ollama
+
+    class Response:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def read(self):
+            return json.dumps({"response": {"ai_notes": [
+                {"theme": "delivery", "note": "First note.", "review_ids": ["r002"]},
+                {"theme": "delivery", "note": "Duplicate note.", "review_ids": ["r002"]},
+                {"theme": "price", "note": "Wrong complaint theme.", "review_ids": ["r002"]},
+            ]}}).encode("utf-8")
+
+    monkeypatch.setattr(ollama, "urlopen", lambda *args, **kwargs: Response())
+    report = {"top_complaints": [{"theme": "delivery", "review_ids": ["r002"]}]}
+    enriched = ollama.enhance(report, [{"id": "r002", "text": "late delivery"}])
+    assert enriched["ai_notes"] == [{"theme": "delivery", "note": "First note.",
                                       "review_ids": ["r002"]}]
 
 

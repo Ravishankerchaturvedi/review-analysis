@@ -151,7 +151,7 @@ REVIEW_ANALYSIS_OLLAMA_MODEL=llama3.2:latest \
 review-analysis analyze examples/sample_reviews.csv --out-md report.md --out-json report.json
 ```
 
-The adapter asks Ollama for short notes about the top complaints, then keeps only IDs present in the input and in that complaint theme's evidence before writing the report. The notes remain advisory and are rendered with their supporting IDs.
+The adapter asks Ollama for short notes about the top complaints, then keeps only IDs present in the input and in that complaint theme's evidence before writing the report. It de-duplicates repeated IDs and keeps the first note per complaint theme. The notes remain advisory and are rendered with their supporting IDs.
 
 The prompt sends Ollama the complaint evidence as `{id, text}` records and explicitly forbids invented IDs. The
 adapter validates the response again, so a model can suggest a useful note without becoming the source of truth:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9 — 2026-12-04
+
+- Ollama notes now keep one cited note per complaint theme and de-duplicate review IDs, even when a local model repeats an item.
+
 ## 0.1.8 — 2026-12-04
 
 - The local Ollama example now has a regression test for the evidence prompt,

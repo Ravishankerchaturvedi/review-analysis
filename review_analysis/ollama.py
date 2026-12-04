@@ -43,15 +43,22 @@ def enhance(report, reviews):
         for item in report.get("top_complaints", [])
     }
     clean = []
+    seen_themes = set()
     for item in notes:
         if not isinstance(item, dict) or not isinstance(item.get("review_ids"), list):
             continue
-        ids = [str(rid) for rid in item["review_ids"] if str(rid) in valid_ids]
         theme = str(item.get("theme", ""))
-        ids = [rid for rid in ids if rid in complaint_ids.get(theme, set())]
+        if theme in seen_themes:
+            continue
+        ids = []
+        for rid in item["review_ids"]:
+            rid = str(rid)
+            if rid in valid_ids and rid in complaint_ids.get(theme, set()) and rid not in ids:
+                ids.append(rid)
         if theme and item.get("note") and ids:
             clean.append({"theme": theme, "note": str(item["note"]),
                           "review_ids": ids})
+            seen_themes.add(theme)
     enriched = dict(report)
     enriched["ai_notes"] = clean
     return enriched
